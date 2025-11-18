@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-config
+  namespace: fleet-platform
+data:
+  POSTGRES_DB: fleet_db
+  POSTGRES_USER: fleet_user
+
