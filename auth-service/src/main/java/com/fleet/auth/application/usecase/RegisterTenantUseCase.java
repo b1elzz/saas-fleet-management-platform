@@ -1,0 +1,113 @@
+package com.fleet.auth.application.usecase;
+
+import com.fleet.auth.application.dto.RegisterTenantRequest;
+import com.fleet.auth.application.dto.AuthResponse;
+import com.fleet.auth.domain.model.Email;
+import com.fleet.auth.domain.model.Password;
+import com.fleet.auth.domain.model.Tenant;
+import com.fleet.auth.domain.model.User;
+import com.fleet.auth.domain.repository.TenantRepository;
+import com.fleet.auth.domain.repository.UserRepository;
+import com.fleet.auth.domain.service.JwtTokenProvider;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * Use case for tenant registration.
+ * Creates a new tenant and an admin user.
+ */
+public class RegisterTenantUseCase {
+
+    private final TenantRepository tenantRepository;
+    private final UserRepository userRepository;
+    private final JwtTokenProvider jwtTokenProvider;
+
+    public RegisterTenantUseCase(
+            TenantRepository tenantRepository,
+            UserRepository userRepository,
+            JwtTokenProvider jwtTokenProvider) {
+        this.tenantRepository = tenantRepository;
+        this.userRepository = userRepository;
+        this.jwtTokenProvider = jwtTokenProvider;
+    }
+
+    public AuthResponse execute(RegisterTenantRequest request) {
+        // Validate tenant doesn't exist
+        if (tenantRepository.existsByDocumentNumber(request.documentNumber())) {
+            throw new TenantAlreadyExistsException("Tenant with document " + request.documentNumber() + " already exists");
+        }
+
+        if (tenantRepository.existsByContactEmail(request.contactEmail())) {
+            throw new TenantAlreadyExistsException("Tenant with email " + request.contactEmail() + " already exists");
+        }
+
+        // Validate user doesn't exist
+        if (userRepository.existsByEmail(request.adminEmail())) {
+            throw new UserAlreadyExistsException("User with email " + request.adminEmail() + " already exists");
+        }
+
+        // Create tenant
+        Email tenantEmail = Email.of(request.contactEmail());
+        Tenant tenant = new Tenant(
+                request.name(),
+                request.companyName(),
+                tenantEmail,
+                request.documentNumber()
+        );
+        tenant = tenantRepository.save(tenant);
+
+        // Create admin user
+        Email userEmail = Email.of(request.adminEmail());
+        Password password = Password.create(request.password());
+        User adminUser = new User(
+                tenant.getId(),
+                request.adminName(),
+                userEmail,
+                password
+        );
+
+        // Assign default admin role (will be implemented when roles are available)
+        adminUser = userRepository.save(adminUser);
+
+        // Generate tokens
+        Set<String> roles = new HashSet<>(); // TODO: Add default admin role
+        String accessToken = jwtTokenProvider.generateAccessToken(
+                adminUser.getId(),
+                tenant.getId(),
+                adminUser.getEmail().getValue(),
+                roles
+        );
+        String refreshToken = jwtTokenProvider.generateRefreshToken(
+                adminUser.getId(),
+                tenant.getId()
+        );
+
+        return new AuthResponse(
+                accessToken,
+                refreshToken,
+                "Bearer",
+                86400L, // 24 hours
+                new AuthResponse.UserInfo(
+                        adminUser.getId().toString(),
+                        adminUser.getEmail().getValue(),
+                        adminUser.getName(),
+                        tenant.getId().toString(),
+                        roles
+                )
+        );
+    }
+
+    public static class TenantAlreadyExistsException extends RuntimeException {
+        public TenantAlreadyExistsException(String message) {
+            super(message);
+        }
+    }
+
+    public static class UserAlreadyExistsException extends RuntimeException {
+        public UserAlreadyExistsException(String message) {
+            super(message);
+        }
+    }
+}
+
