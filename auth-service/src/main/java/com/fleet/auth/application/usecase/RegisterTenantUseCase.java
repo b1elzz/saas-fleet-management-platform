@@ -4,13 +4,16 @@ import com.fleet.auth.application.dto.RegisterTenantRequest;
 import com.fleet.auth.application.dto.AuthResponse;
 import com.fleet.auth.domain.model.Email;
 import com.fleet.auth.domain.model.Password;
+import com.fleet.auth.domain.model.Role;
 import com.fleet.auth.domain.model.Tenant;
 import com.fleet.auth.domain.model.User;
+import com.fleet.auth.domain.repository.RoleRepository;
 import com.fleet.auth.domain.repository.TenantRepository;
 import com.fleet.auth.domain.repository.UserRepository;
 import com.fleet.auth.domain.service.JwtTokenProvider;
 
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -21,14 +24,17 @@ public class RegisterTenantUseCase {
 
     private final TenantRepository tenantRepository;
     private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
     private final JwtTokenProvider jwtTokenProvider;
 
     public RegisterTenantUseCase(
             TenantRepository tenantRepository,
             UserRepository userRepository,
+            RoleRepository roleRepository,
             JwtTokenProvider jwtTokenProvider) {
         this.tenantRepository = tenantRepository;
         this.userRepository = userRepository;
+        this.roleRepository = roleRepository;
         this.jwtTokenProvider = jwtTokenProvider;
     }
 
@@ -67,11 +73,18 @@ public class RegisterTenantUseCase {
                 password
         );
 
-        // Assign default admin role (will be implemented when roles are available)
+        // Assign default ADMIN role
+        Optional<Role> adminRole = roleRepository.findByName("ADMIN");
+        if (adminRole.isPresent()) {
+            adminUser.assignRole(adminRole.get());
+        }
+
         adminUser = userRepository.save(adminUser);
 
         // Generate tokens
-        Set<String> roles = new HashSet<>(); // TODO: Add default admin role
+        Set<String> roles = adminUser.getRoles().stream()
+                .map(Role::getName)
+                .collect(java.util.stream.Collectors.toSet());
         String accessToken = jwtTokenProvider.generateAccessToken(
                 adminUser.getId(),
                 tenant.getId(),
