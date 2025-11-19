@@ -70,7 +70,12 @@ wip
 2. **Pequeno**: Commits pequenos são mais fáceis de revisar
 3. **Descritivo**: O subject deve descrever claramente o que foi feito
 4. **Em inglês**: Todos os commits devem estar em inglês
-5. **Máximo 50 caracteres**: Para o subject (título)
+5. **Máximo 100 caracteres**: Para o header completo (título + tipo + escopo)
+   - ⚠️ **OBRIGATÓRIO**: O commitlint valida esse limite
+   - Recomendado: máximo 72 caracteres para melhor visualização no Git
+   - Use o body para detalhes adicionais quando necessário
+   - ❌ **NÃO FAÇA**: Listas longas no título como `(Item1, Item2, Item3, Item4)`
+   - ✅ **FAÇA**: Título curto como `feat(auth): add authentication DTOs` e liste no body
 
 ## Body (Opcional)
 
