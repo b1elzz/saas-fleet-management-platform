@@ -1,4 +1,4 @@
-cpackage com.fleet.auth.application.usecase;
+package com.fleet.auth.application.usecase;
 
 import com.fleet.auth.application.dto.AuthResponse;
 import com.fleet.auth.application.dto.RefreshTokenRequest;
