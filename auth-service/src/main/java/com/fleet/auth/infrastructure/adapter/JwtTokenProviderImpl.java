@@ -65,11 +65,7 @@ public class JwtTokenProviderImpl implements JwtTokenProvider {
     @Override
     public Map<String, Object> validateToken(String token) {
         try {
-            Claims claims = Jwts.parser()
-                    .verifyWith(secretKey)
-                    .build()
-                    .parseSignedClaims(token)
-                    .getPayload();
+            Claims claims = parseClaims(token);
 
             Map<String, Object> result = new HashMap<>();
             result.put("userId", claims.getSubject());
@@ -87,21 +83,13 @@ public class JwtTokenProviderImpl implements JwtTokenProvider {
 
     @Override
     public UUID getUserIdFromToken(String token) {
-        Claims claims = Jwts.parser()
-                .verifyWith(secretKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+        Claims claims = parseClaims(token);
         return UUID.fromString(claims.getSubject());
     }
 
     @Override
     public UUID getTenantIdFromToken(String token) {
-        Claims claims = Jwts.parser()
-                .verifyWith(secretKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+        Claims claims = parseClaims(token);
         String tenantIdStr = claims.get("tenantId", String.class);
         return UUID.fromString(tenantIdStr);
     }
@@ -109,14 +97,29 @@ public class JwtTokenProviderImpl implements JwtTokenProvider {
     @Override
     public boolean isTokenExpired(String token) {
         try {
-            Claims claims = Jwts.parser()
+            Claims claims = parseClaims(token);
+            return claims.getExpiration().before(new Date());
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    /**
+     * Parses and validates a JWT token, returning its claims.
+     * 
+     * @param token the JWT token to parse
+     * @return the token claims
+     * @throws JwtTokenProvider.InvalidTokenException if the token is invalid
+     */
+    private Claims parseClaims(String token) {
+        try {
+            return Jwts.parser()
                     .verifyWith(secretKey)
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
-            return claims.getExpiration().before(new Date());
         } catch (Exception e) {
-            return true;
+            throw new JwtTokenProvider.InvalidTokenException("Failed to parse token: " + e.getMessage(), e);
         }
     }
 }
