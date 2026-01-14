@@ -4,8 +4,10 @@ import com.fleet.auth.application.dto.AuthResponse;
 import com.fleet.auth.application.dto.LoginRequest;
 import com.fleet.auth.domain.model.Email;
 import com.fleet.auth.domain.model.User;
+import com.fleet.auth.domain.event.UserLoggedInEvent;
 import com.fleet.auth.domain.repository.TenantRepository;
 import com.fleet.auth.domain.repository.UserRepository;
+import com.fleet.auth.domain.service.DomainEventPublisher;
 import com.fleet.auth.domain.service.JwtTokenProvider;
 
 import java.util.Set;
@@ -21,14 +23,17 @@ public class LoginUseCase {
     private final UserRepository userRepository;
     private final TenantRepository tenantRepository;
     private final JwtTokenProvider jwtTokenProvider;
+    private final DomainEventPublisher eventPublisher;
 
     public LoginUseCase(
             UserRepository userRepository,
             TenantRepository tenantRepository,
-            JwtTokenProvider jwtTokenProvider) {
+            JwtTokenProvider jwtTokenProvider,
+            DomainEventPublisher eventPublisher) {
         this.userRepository = userRepository;
         this.tenantRepository = tenantRepository;
         this.jwtTokenProvider = jwtTokenProvider;
+        this.eventPublisher = eventPublisher;
     }
 
     public AuthResponse execute(LoginRequest request) {
@@ -65,6 +70,14 @@ public class LoginUseCase {
         // Record login
         user.recordLogin();
         userRepository.save(user);
+
+        // Publish user logged in event
+        eventPublisher.publish(UserLoggedInEvent.of(
+            user.getId(),
+            tenantId,
+            user.getEmail().getValue(),
+            user.getLastLoginAt()
+        ));
 
         // Get user roles
         Set<String> roles = user.getRoles().stream()

@@ -7,9 +7,12 @@ import com.fleet.auth.domain.model.Password;
 import com.fleet.auth.domain.model.Role;
 import com.fleet.auth.domain.model.Tenant;
 import com.fleet.auth.domain.model.User;
+import com.fleet.auth.domain.event.TenantCreatedEvent;
+import com.fleet.auth.domain.event.UserCreatedEvent;
 import com.fleet.auth.domain.repository.RoleRepository;
 import com.fleet.auth.domain.repository.TenantRepository;
 import com.fleet.auth.domain.repository.UserRepository;
+import com.fleet.auth.domain.service.DomainEventPublisher;
 import com.fleet.auth.domain.service.JwtTokenProvider;
 
 import java.util.HashSet;
@@ -26,16 +29,19 @@ public class RegisterTenantUseCase {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final JwtTokenProvider jwtTokenProvider;
+    private final DomainEventPublisher eventPublisher;
 
     public RegisterTenantUseCase(
             TenantRepository tenantRepository,
             UserRepository userRepository,
             RoleRepository roleRepository,
-            JwtTokenProvider jwtTokenProvider) {
+            JwtTokenProvider jwtTokenProvider,
+            DomainEventPublisher eventPublisher) {
         this.tenantRepository = tenantRepository;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.jwtTokenProvider = jwtTokenProvider;
+        this.eventPublisher = eventPublisher;
     }
 
     public AuthResponse execute(RegisterTenantRequest request) {
@@ -63,6 +69,16 @@ public class RegisterTenantUseCase {
         );
         tenant = tenantRepository.save(tenant);
 
+        // Publish tenant created event
+        eventPublisher.publish(TenantCreatedEvent.of(
+            tenant.getId(),
+            tenant.getName(),
+            tenant.getCompanyName(),
+            tenant.getContactEmail().getValue(),
+            tenant.getDocumentNumber(),
+            tenant.getCreatedAt()
+        ));
+
         // Create admin user
         Email userEmail = Email.of(request.adminEmail());
         Password password = Password.create(request.password());
@@ -80,6 +96,15 @@ public class RegisterTenantUseCase {
         }
 
         adminUser = userRepository.save(adminUser);
+
+        // Publish user created event
+        eventPublisher.publish(UserCreatedEvent.of(
+            adminUser.getId(),
+            adminUser.getTenantId(),
+            adminUser.getEmail().getValue(),
+            adminUser.getName(),
+            adminUser.getCreatedAt()
+        ));
 
         // Generate tokens
         Set<String> roles = adminUser.getRoles().stream()
