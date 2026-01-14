@@ -152,7 +152,11 @@ public class User {
         return active;
     }
 
-    public void setActive(boolean active) {
+    /**
+     * Package-private setter for persistence layer only.
+     * Use activate() or deactivate() for domain operations.
+     */
+    void setActive(boolean active) {
         this.active = active;
     }
 
