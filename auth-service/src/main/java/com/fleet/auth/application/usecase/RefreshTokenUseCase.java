@@ -2,6 +2,8 @@ package com.fleet.auth.application.usecase;
 
 import com.fleet.auth.application.dto.AuthResponse;
 import com.fleet.auth.application.dto.RefreshTokenRequest;
+import com.fleet.auth.domain.exception.InvalidTokenException;
+import com.fleet.auth.domain.exception.UserInactiveException;
 import com.fleet.auth.domain.model.User;
 import com.fleet.auth.domain.repository.UserRepository;
 import com.fleet.auth.domain.service.JwtTokenProvider;
@@ -84,18 +86,6 @@ public class RefreshTokenUseCase {
                         roles
                 )
         );
-    }
-
-    public static class InvalidTokenException extends RuntimeException {
-        public InvalidTokenException(String message) {
-            super(message);
-        }
-    }
-
-    public static class UserInactiveException extends RuntimeException {
-        public UserInactiveException(String message) {
-            super(message);
-        }
     }
 }
 

@@ -1,8 +1,6 @@
 package com.fleet.auth.infrastructure.config;
 
-import com.fleet.auth.application.usecase.LoginUseCase;
-import com.fleet.auth.application.usecase.RefreshTokenUseCase;
-import com.fleet.auth.application.usecase.RegisterTenantUseCase;
+import com.fleet.auth.domain.exception.*;
 import com.fleet.auth.domain.service.JwtTokenProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -36,60 +34,52 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
-    @ExceptionHandler(RegisterTenantUseCase.TenantAlreadyExistsException.class)
+    @ExceptionHandler(TenantAlreadyExistsException.class)
     public ResponseEntity<Map<String, String>> handleTenantAlreadyExists(
-            RegisterTenantUseCase.TenantAlreadyExistsException ex) {
+            TenantAlreadyExistsException ex) {
         Map<String, String> response = new HashMap<>();
         response.put("message", ex.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
-    @ExceptionHandler(RegisterTenantUseCase.UserAlreadyExistsException.class)
+    @ExceptionHandler(UserAlreadyExistsException.class)
     public ResponseEntity<Map<String, String>> handleUserAlreadyExists(
-            RegisterTenantUseCase.UserAlreadyExistsException ex) {
+            UserAlreadyExistsException ex) {
         Map<String, String> response = new HashMap<>();
         response.put("message", ex.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
-    @ExceptionHandler(LoginUseCase.InvalidCredentialsException.class)
+    @ExceptionHandler(InvalidCredentialsException.class)
     public ResponseEntity<Map<String, String>> handleInvalidCredentials(
-            LoginUseCase.InvalidCredentialsException ex) {
+            InvalidCredentialsException ex) {
         Map<String, String> response = new HashMap<>();
         response.put("message", "Invalid credentials");
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
     }
 
-    @ExceptionHandler(LoginUseCase.TenantInactiveException.class)
+    @ExceptionHandler(TenantInactiveException.class)
     public ResponseEntity<Map<String, String>> handleTenantInactive(
-            LoginUseCase.TenantInactiveException ex) {
+            TenantInactiveException ex) {
         Map<String, String> response = new HashMap<>();
         response.put("message", ex.getMessage());
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
     }
 
-    @ExceptionHandler(LoginUseCase.UserInactiveException.class)
+    @ExceptionHandler(UserInactiveException.class)
     public ResponseEntity<Map<String, String>> handleUserInactive(
-            LoginUseCase.UserInactiveException ex) {
+            UserInactiveException ex) {
         Map<String, String> response = new HashMap<>();
         response.put("message", ex.getMessage());
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
     }
 
-    @ExceptionHandler(RefreshTokenUseCase.InvalidTokenException.class)
+    @ExceptionHandler(InvalidTokenException.class)
     public ResponseEntity<Map<String, String>> handleInvalidToken(
-            RefreshTokenUseCase.InvalidTokenException ex) {
+            InvalidTokenException ex) {
         Map<String, String> response = new HashMap<>();
         response.put("message", ex.getMessage());
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
-    }
-
-    @ExceptionHandler(RefreshTokenUseCase.UserInactiveException.class)
-    public ResponseEntity<Map<String, String>> handleRefreshUserInactive(
-            RefreshTokenUseCase.UserInactiveException ex) {
-        Map<String, String> response = new HashMap<>();
-        response.put("message", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
     }
 
     @ExceptionHandler(JwtTokenProvider.InvalidTokenException.class)

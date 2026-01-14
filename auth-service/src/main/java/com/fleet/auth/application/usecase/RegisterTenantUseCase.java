@@ -9,6 +9,8 @@ import com.fleet.auth.domain.model.Tenant;
 import com.fleet.auth.domain.model.User;
 import com.fleet.auth.domain.event.TenantCreatedEvent;
 import com.fleet.auth.domain.event.UserCreatedEvent;
+import com.fleet.auth.domain.exception.TenantAlreadyExistsException;
+import com.fleet.auth.domain.exception.UserAlreadyExistsException;
 import com.fleet.auth.domain.repository.RoleRepository;
 import com.fleet.auth.domain.repository.TenantRepository;
 import com.fleet.auth.domain.repository.UserRepository;
@@ -134,18 +136,6 @@ public class RegisterTenantUseCase {
                         roles
                 )
         );
-    }
-
-    public static class TenantAlreadyExistsException extends RuntimeException {
-        public TenantAlreadyExistsException(String message) {
-            super(message);
-        }
-    }
-
-    public static class UserAlreadyExistsException extends RuntimeException {
-        public UserAlreadyExistsException(String message) {
-            super(message);
-        }
     }
 }
 

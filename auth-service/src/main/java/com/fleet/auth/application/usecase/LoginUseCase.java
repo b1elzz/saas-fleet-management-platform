@@ -5,6 +5,9 @@ import com.fleet.auth.application.dto.LoginRequest;
 import com.fleet.auth.domain.model.Email;
 import com.fleet.auth.domain.model.User;
 import com.fleet.auth.domain.event.UserLoggedInEvent;
+import com.fleet.auth.domain.exception.InvalidCredentialsException;
+import com.fleet.auth.domain.exception.TenantInactiveException;
+import com.fleet.auth.domain.exception.UserInactiveException;
 import com.fleet.auth.domain.repository.TenantRepository;
 import com.fleet.auth.domain.repository.UserRepository;
 import com.fleet.auth.domain.service.DomainEventPublisher;
@@ -109,24 +112,6 @@ public class LoginUseCase {
                         roles
                 )
         );
-    }
-
-    public static class InvalidCredentialsException extends RuntimeException {
-        public InvalidCredentialsException(String message) {
-            super(message);
-        }
-    }
-
-    public static class TenantInactiveException extends RuntimeException {
-        public TenantInactiveException(String message) {
-            super(message);
-        }
-    }
-
-    public static class UserInactiveException extends RuntimeException {
-        public UserInactiveException(String message) {
-            super(message);
-        }
     }
 }
 
