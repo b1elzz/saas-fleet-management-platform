@@ -8,6 +8,7 @@ import com.fleet.auth.domain.event.UserLoggedInEvent;
 import com.fleet.auth.domain.exception.InvalidCredentialsException;
 import com.fleet.auth.domain.exception.TenantInactiveException;
 import com.fleet.auth.domain.exception.UserInactiveException;
+import com.fleet.auth.domain.model.TenantId;
 import com.fleet.auth.domain.repository.TenantRepository;
 import com.fleet.auth.domain.repository.UserRepository;
 import com.fleet.auth.domain.service.DomainEventPublisher;
@@ -40,15 +41,15 @@ public class LoginUseCase {
     }
 
     public AuthResponse execute(LoginRequest request) {
-        UUID tenantId;
+        TenantId tenantId;
         try {
-            tenantId = UUID.fromString(request.tenantId());
+            tenantId = TenantId.of(request.tenantId());
         } catch (IllegalArgumentException e) {
             throw new InvalidCredentialsException("Invalid tenant ID");
         }
 
         // Verify tenant exists and is active
-        var tenant = tenantRepository.findById(tenantId)
+        var tenant = tenantRepository.findById(tenantId.getValue())
                 .orElseThrow(() -> new InvalidCredentialsException("Invalid tenant"));
 
         if (!tenant.isActive()) {
@@ -57,7 +58,7 @@ public class LoginUseCase {
 
         // Find user by email and tenant
         Email email = Email.of(request.email());
-        User user = userRepository.findByEmailAndTenantId(email.getValue(), tenantId)
+        User user = userRepository.findByEmailAndTenantId(email.getValue(), tenantId.getValue())
                 .orElseThrow(() -> new InvalidCredentialsException("Invalid credentials"));
 
         // Verify user is active
@@ -77,7 +78,7 @@ public class LoginUseCase {
         // Publish user logged in event
         eventPublisher.publish(UserLoggedInEvent.of(
             user.getId(),
-            tenantId,
+            tenantId.getValue(),
             user.getEmail().getValue(),
             user.getLastLoginAt()
         ));
@@ -90,13 +91,13 @@ public class LoginUseCase {
         // Generate tokens
         String accessToken = jwtTokenProvider.generateAccessToken(
                 user.getId(),
-                tenantId,
+                tenantId.getValue(),
                 user.getEmail().getValue(),
                 roles
         );
         String refreshToken = jwtTokenProvider.generateRefreshToken(
                 user.getId(),
-                tenantId
+                tenantId.getValue()
         );
 
         return new AuthResponse(
@@ -108,7 +109,7 @@ public class LoginUseCase {
                         user.getId().toString(),
                         user.getEmail().getValue(),
                         user.getName(),
-                        tenantId.toString(),
+                        tenantId.getValue().toString(),
                         roles
                 )
         );
