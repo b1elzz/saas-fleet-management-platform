@@ -29,6 +29,7 @@ public class UserEntityMapper {
         entity.setName(user.getName());
         entity.setEmail(user.getEmail().getValue());
         entity.setPasswordHash(user.getPassword().getHashedValue());
+        // BCrypt doesn't need separate salt, but keep field for backward compatibility
         entity.setPasswordSalt(user.getPassword().getSalt());
         entity.setActive(user.isActive());
         entity.setCreatedAt(user.getCreatedAt());
@@ -48,11 +49,22 @@ public class UserEntityMapper {
             return null;
         }
 
+        // Support both BCrypt (new) and SHA-256 (legacy) hashes
+        Password password;
+        if (entity.getPasswordHash() != null && 
+            (entity.getPasswordHash().startsWith("$2a$") || entity.getPasswordHash().startsWith("$2b$"))) {
+            // BCrypt hash (new format)
+            password = Password.fromHashed(entity.getPasswordHash());
+        } else {
+            // Legacy SHA-256 hash - use deprecated method for backward compatibility
+            password = Password.fromHashed(entity.getPasswordHash(), entity.getPasswordSalt() != null ? entity.getPasswordSalt() : "");
+        }
+        
         User user = new User(
                 entity.getTenantId(),
                 entity.getName(),
                 Email.of(entity.getEmail()),
-                Password.fromHashed(entity.getPasswordHash(), entity.getPasswordSalt())
+                password
         );
         user.setId(entity.getId());
         user.setActive(entity.getActive());
